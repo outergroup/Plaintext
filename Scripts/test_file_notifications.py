@@ -40,14 +40,14 @@ with tempfile.TemporaryDirectory(prefix='plaintext-watch-', dir='/tmp') as direc
             response.read(); conn.close(); return
         assert response.status == 200
         subscriptions.append((conn, response))
-        assert response.readline() == b'{"changed":true}\n'
+        assert response.read(1) == b'C'
         return response
     def changed(response):
         while True:
-            line = response.readline()
-            assert line, 'notification stream closed'
-            if line.strip():
-                assert line == b'{"changed":true}\n'
+            byte = response.read(1)
+            assert byte, 'notification stream closed'
+            if byte != b'\n':
+                assert byte == b'C'
                 return
     def request(operation, **values):
         conn = Connection(endpoint)

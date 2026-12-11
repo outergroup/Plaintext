@@ -41,7 +41,7 @@ function setup(api) {
     let notifications = 0, retries = [], opens = 0;
     const stream = new Notifications({
         open:async () => { opens++; return {ok:true, body:new ReadableStream({start(controller) {
-            for (const text of ['{"cha', 'nged":true}\n\n', '{"changed":true}\n']) controller.enqueue(new TextEncoder().encode(text));
+            for (const text of ['R\n', 'C\n\n', '\n', 'C']) controller.enqueue(new TextEncoder().encode(text));
             controller.close();
         }})}; },
         changed:() => notifications++, schedule:(fn, delay) => { retries.push({fn, delay}); return 1; }, cancel:() => {}

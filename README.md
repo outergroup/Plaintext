@@ -98,7 +98,8 @@ and scroll position. A synchronized draft remains marked **Edited** until saved;
 it can receive newer drafts as long as it has no outstanding local edits. Local
 edits, pending saves, and composition are protected from replacement. Reconnecting or returning to the
 page checks the current revision to catch missed events. There is no periodic file
-polling; blank stream heartbeats only keep the connection alive. Container watches
+polling; newline heartbeats only keep the connection alive. The stream is single bytes: `C`
+means the file or its shared draft changed, and every other byte is ignored. Container watches
 use the helper’s `watch PATH` command and require an updated helper in the container.
 
 A file that no longer exists reads as revision `missing` with empty contents

@@ -2527,9 +2527,9 @@ private final class PlaintextHandler: NSObject, OuterframeHostDelegate, Scrollba
                     let (bytes, response) = try await session.bytes(for: request)
                     guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw PlaintextDocumentError.connection }
                     await doc.refresh()
-                    for try await line in bytes.lines {
+                    for try await byte in bytes {
                         guard !Task.isCancelled, self?.document === doc else { return }
-                        if line.contains("\"changed\":true") || line.contains("\"changed\": true") { await doc.refresh() }
+                        if byte == UInt8(ascii: "C") { await doc.refresh() }
                         delay = 1
                     }
                 } catch {}

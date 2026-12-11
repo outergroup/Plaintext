@@ -281,18 +281,11 @@ const PlaintextDrafts = (() => {
                 const response = await this.open(controller.signal);
                 if (!response.ok || !response.body) throw Error('File notification connection unavailable');
                 reader = response.body.getReader();
-                const decoder = new TextDecoder(); let pending = '';
                 while (!this.stopped) {
                     const {value, done} = await reader.read();
                     if (done) break;
-                    pending += decoder.decode(value, {stream:true});
-                    let end;
-                    while ((end = pending.indexOf('\n')) >= 0) {
-                        const line = pending.slice(0, end); pending = pending.slice(end + 1);
-                        if (line && JSON.parse(line).changed === true && !this.stopped) this.changed();
-                        this.delay = 1000;
-                    }
-                    if (pending.length > 1024) throw Error('Invalid file notification');
+                    for (const byte of value) if (byte === 0x43 && !this.stopped) this.changed();
+                    this.delay = 1000;
                 }
             } catch {} finally {
                 try { await reader?.cancel(); } catch {}

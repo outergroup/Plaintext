@@ -39,11 +39,47 @@ for(const type of ['pointerdown','mousedown']){
   if(document.activeElement===$('#editor'))event.preventDefault();
  });
 }
-function configureLandscapeRail(){
- const root=document.documentElement,probe=document.createElement('div');
+function configureDocumentChrome(){
+ const viewport=window.visualViewport;
+ const root=document.documentElement,main=$('main'),editor=$('#editor');
+ const probe=document.createElement('div');
  probe.setAttribute('aria-hidden','true');
  probe.style.cssText='position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;width:env(safe-area-inset-left,0px);height:env(safe-area-inset-right,0px)';
  document.body.append(probe);
+ configureLandscapeRail(probe);
+ if(!viewport)return;
+ const bars=[$('.document-toolbar'),$('#find-bar')];
+ function positionBars(){
+  const obscured=Math.max(0,root.clientHeight-viewport.height);
+  const overscroll=Math.max(0,window.scrollY+viewport.height-root.scrollHeight);
+  const displacement=-probe.getBoundingClientRect().top-overscroll;
+  const top=Math.max(0,Math.min(obscured,displacement));
+  for(const bar of bars)bar.style.translate=top?'0 '+top+'px':'';
+ }
+ function releaseHeight(){main.style.minHeight='';}
+ function holdVisiblePage(){
+  main.style.minHeight=Math.max(0,window.scrollY+root.clientHeight)+'px';
+ }
+ editor.addEventListener('beforeinput',()=>{
+  if(viewport.height>=root.clientHeight||editor.selectionStart!==editor.selectionEnd)return releaseHeight();
+  holdVisiblePage();
+ });
+ editor.addEventListener('blur',releaseHeight);
+ window.addEventListener('orientationchange',releaseHeight);
+ window.addEventListener('scroll',()=>{
+  if(main.style.minHeight&&window.scrollY+root.clientHeight<parseFloat(main.style.minHeight)){
+   holdVisiblePage();
+  }
+  positionBars();
+ });
+ new ResizeObserver(positionBars).observe(editor);
+ viewport.addEventListener('scroll',positionBars);
+ viewport.addEventListener('resize',positionBars);
+ window.addEventListener('pageshow',positionBars);
+ positionBars();
+}
+function configureLandscapeRail(probe){
+ const root=document.documentElement;
  function update(){
   const bounds=probe.getBoundingClientRect(),left=bounds.width,right=bounds.height;
   const angle=((screen.orientation?.angle??window.orientation??0)+360)%360;
@@ -66,7 +102,7 @@ function configureLandscapeRail(){
  window.visualViewport?.addEventListener('resize',schedule);
  update();schedule();
 }
-configureLandscapeRail();
+configureDocumentChrome();
 function configureEditorFocusScrolling(){
  const editor=$('#editor'),viewport=window.visualViewport;
  if(!viewport)return;

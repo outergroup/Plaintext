@@ -1077,7 +1077,7 @@ static void process_client_request(Client *client, Buffer *request, size_t heade
         }
         EnvironmentWatch *watch = environment_watch_open(request->data + header_length, content_length);
         if (!watch) { send_text_response(fd, 503, "File notifications unavailable\n"); return; }
-        const char *header = "HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nCache-Control: no-store\r\nX-Accel-Buffering: no\r\nConnection: close\r\n\r\n";
+        const char *header = "HTTP/1.1 200 OK\r\nContent-Type: application/x-file-notifications\r\nCache-Control: no-store\r\nX-Accel-Buffering: no\r\nConnection: close\r\n\r\n";
         if (send(fd, header, strlen(header), 0) != (ssize_t)strlen(header)) { environment_watch_close(watch); return; }
         client->watch = watch;
         return;
@@ -1225,8 +1225,7 @@ static void handle_client_read(Client *client) {
             if (client->watch) {
                 buffer_free(&client->request);
                 set_fd_nonblocking(client->fd, true);
-                const char *ready = "{\"changed\":true}\n";
-                if (environment_watch_ready(client->watch) && send(client->fd, ready, strlen(ready), 0) != (ssize_t)strlen(ready)) client_close(client);
+                if (environment_watch_ready(client->watch) && send(client->fd, "C", 1, 0) != 1) client_close(client);
             } else client_close(client);
             return;
         }
@@ -1336,8 +1335,7 @@ static void run_reactor(int listen_fd) {
                 int changed = environment_watch_read(clients[client_index].watch, watch_events[i - 1]);
                 if (changed < 0 || (revents & (POLLERR | POLLHUP | POLLNVAL))) client_close(&clients[client_index]);
                 else if (changed) {
-                    const char *message = "{\"changed\":true}\n";
-                    if (send(clients[client_index].fd, message, strlen(message), 0) != (ssize_t)strlen(message)) client_close(&clients[client_index]);
+                    if (send(clients[client_index].fd, "C", 1, 0) != 1) client_close(&clients[client_index]);
                     else clients[client_index].last_activity = time(NULL);
                 }
                 continue;
