@@ -48,13 +48,13 @@ function configureDocumentChrome(){
  document.body.append(probe);
  configureLandscapeRail(probe);
  if(!viewport)return;
- const bars=[$('.document-toolbar'),$('#find-bar')];
+ const chrome=$('#document-chrome');
  function positionBars(){
   const obscured=Math.max(0,root.clientHeight-viewport.height);
   const overscroll=Math.max(0,window.scrollY+viewport.height-root.scrollHeight);
   const displacement=-probe.getBoundingClientRect().top-overscroll;
   const top=Math.max(0,Math.min(obscured,displacement));
-  for(const bar of bars)bar.style.translate=top?'0 '+top+'px':'';
+  chrome.style.translate=top?'0 '+top+'px':'';
  }
  function releaseHeight(){main.style.minHeight='';}
  function holdVisiblePage(){
