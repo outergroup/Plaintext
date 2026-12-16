@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(__dirname+'/../Resources/PlaintextWeb/app.js','utf8');
-const configure=source.slice(source.indexOf('function configureLandscapeRail()'),source.indexOf('function configureEditorFocusScrolling()'));
+const configure=source.slice(source.indexOf('function configureLandscapeRail(probe)'),source.indexOf('\nconfigureDocumentChrome();'));
 for(const angle of [90,270]){
  const events={},frames=[],attributes=new Set(),root={dataset:{},style:{setProperty(){}},toggleAttribute(name,value){value?attributes.add(name):attributes.delete(name)}};
  let safe=0,height=370,observer;
@@ -12,7 +12,7 @@ for(const angle of [90,270]){
   window:{visualViewport:viewport,addEventListener:(event,fn)=>events[event]=fn},matchMedia:()=>({matches:true}),
   ResizeObserver:class{constructor(callback){observer=callback}observe(target){assert.equal(target,probe)}},
   requestAnimationFrame:fn=>frames.push(fn)};
- vm.runInNewContext(configure,context);
+ vm.runInNewContext(configure+'\nconfigureLandscapeRail(probe);',{...context,probe});
  function flush(){while(frames.length)frames.shift()()}
  flush();assert.equal(root.dataset.rail,undefined);
  safe=62;observer();flush();assert.equal(root.dataset.rail,angle===90?'right':'left');

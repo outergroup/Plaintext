@@ -13,7 +13,7 @@ const context=vm.createContext({
  history:{pushState:(_,__,url)=>{entries.push(url);updateURL(url);},replaceState:(_,__,url)=>{if(entries.length)entries[entries.length-1]=url;updateURL(url);}},
  window:{addEventListener(){},scrollTo(){}},
  $:selector=>{if(!elements.has(selector))elements.set(selector,{open:false,value:'',blur(){},close(){this.open=false;}});return elements.get(selector);},
- restoreRecentFile(){},showStartOverlay(){},renderDocument(){},status:text=>{message=text;messages.push(text);},updateFileNotifications(){},renderRecentFiles:async()=>{},
+ rememberDocumentView(){},find:{close(){}},restoreRecentFile(){},showStartOverlay(){},renderDocument(){},status:text=>{message=text;messages.push(text);},updateFileNotifications(){},renderRecentFiles:async()=>{},
  localRecords:async()=>Array.from(stored.values()),
  api:async(_,values)=>{reads++;if(delayRead)await delayRead;return {path:values.path,contents:'File contents',revision:'1'};},
  createDocument:async record=>{
