@@ -172,7 +172,8 @@ function configureTextSize(){
  for(const button of document.querySelectorAll('.text-size-controls button'))button.addEventListener('pointerdown',event=>{if(document.activeElement===editor)event.preventDefault();});
  editor.addEventListener('wheel',event=>{
   if(!event.ctrlKey||!available())return;
-  event.preventDefault();if(touchPinch||gesturePinch)return;
+  if(touchCount||touchBlocked)return;
+  event.preventDefault();if(gesturePinch)return;
   const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1);
   queue((pending?.scale??scale)*Math.exp(-delta*.01),event.clientY);
   clearTimeout(saveTimer);saveTimer=setTimeout(()=>{flush();persist();},150);
@@ -181,29 +182,60 @@ function configureTextSize(){
   const a=event.touches[0],b=event.touches[1];
   return {distance:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),y:(a.clientY+b.clientY)/2};
  }
+ // WebKit can deliver gesturestart before the second touchstart. Track
+ // fingers for the whole document, including a third finger outside the editor.
+ let touchCount=0,touchBlocked=false;
+ function cancelTouchPinch(){
+  const pinch=touchPinch;touchPinch=null;
+  if(!pinch?.active)return;
+  if(frame!==null)cancelAnimationFrame(frame);
+  frame=null;pending=null;
+  if(scale!==pinch.scale){
+   apply(pinch.scale);
+   window.scrollTo({left:pinch.x,top:pinch.y,behavior:'instant'});
+  }
+  end();
+ }
+ for(const name of ['touchstart','touchmove','touchend','touchcancel']){
+  document.addEventListener(name,event=>{
+   touchCount=event.touches.length;
+   if(touchCount&&gesturePinch){gesturePinch=null;end();}
+   if(touchCount>2||name==='touchcancel'){
+    touchBlocked=true;cancelTouchPinch();
+   }
+   if(touchCount<2&&touchPinch){
+    const active=touchPinch.active;touchPinch=null;
+    if(active)end();
+   }
+   if(!touchCount)touchBlocked=false;
+  },{capture:true,passive:true});
+ }
  editor.addEventListener('touchstart',event=>{
-  if(event.touches.length!==2||!available())return;
-  event.preventDefault();const point=touches(event);
-  touchPinch={distance:Math.max(1,point.distance),scale:begin()};gesturePinch=null;
- },{passive:false});
+  if(touchBlocked||event.touches.length!==2||!available())return;
+  const point=touches(event);
+  touchPinch={distance:Math.max(1,point.distance),active:false};
+ },{passive:true});
  editor.addEventListener('touchmove',event=>{
-  if(!touchPinch)return;event.preventDefault();
-  if(event.touches.length===2){const point=touches(event);queue(touchPinch.scale*point.distance/touchPinch.distance,point.y);}
- },{passive:false});
- for(const name of ['touchend','touchcancel'])editor.addEventListener(name,event=>{
-  if(!touchPinch)return;event.preventDefault();
-  if(event.touches.length<2){touchPinch=null;end();}
+  if(!touchPinch||touchBlocked||event.touches.length!==2||!available())return;
+  const point=touches(event);
+  if(!touchPinch.active){
+   // Allow the initial contacts to land without consuming system gestures.
+   if(Math.abs(point.distance-touchPinch.distance)<6||!event.cancelable)return;
+   Object.assign(touchPinch,{active:true,scale:begin(),x:window.scrollX,y:window.scrollY});
+  }
+  event.preventDefault();
+  queue(touchPinch.scale*point.distance/touchPinch.distance,point.y);
  },{passive:false});
  editor.addEventListener('gesturestart',event=>{
-  if(!available())return;event.preventDefault();
-  if(!touchPinch)gesturePinch={scale:begin()};
+  if(touchCount||touchBlocked||!available())return;
+  event.preventDefault();gesturePinch={scale:begin()};
  },{passive:false});
  editor.addEventListener('gesturechange',event=>{
-  if(!touchPinch&&!gesturePinch)return;event.preventDefault();
+  if(touchCount||touchBlocked||!gesturePinch)return;event.preventDefault();
   if(gesturePinch&&Number.isFinite(event.scale))queue(gesturePinch.scale*event.scale,event.clientY);
  },{passive:false});
  editor.addEventListener('gestureend',event=>{
-  if(!touchPinch&&!gesturePinch)return;event.preventDefault();
+  if(touchCount||touchBlocked||!gesturePinch)return;event.preventDefault();
   if(gesturePinch){gesturePinch=null;end();}
  },{passive:false});
  window.addEventListener('pagehide',()=>{rememberDocumentView();flush();persist();});
